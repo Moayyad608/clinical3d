@@ -1,0 +1,4 @@
+@tailwind base; @tailwind components; @tailwind utilities;
+html, body, #root { height: 100%; margin: 0; }
+body { font-family: ui-sans-serif, system-ui, "Segoe UI", sans-serif; }
+:focus-visible { outline: 2px solid #2bb5a0; outline-offset: 2px; }

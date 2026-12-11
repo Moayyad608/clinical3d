@@ -1,0 +1,1 @@
+Drop `body.glb` here. Node/mesh names containing heart, lung, liver, stomach, kidney or brain are mapped to organ ids (edit `meshNames` in src/scene/organCatalog.ts). Unmapped meshes are treated as skin and controlled by the opacity slider.
