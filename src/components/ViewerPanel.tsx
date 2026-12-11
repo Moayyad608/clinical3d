@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { List, RotateCcw, X } from 'lucide-react'
+import { Bone, List, RotateCcw, X } from 'lucide-react'
 import BodyScene from '../scene/BodyScene'
 import { ORGANS, SYSTEMS, organById } from '../scene/organCatalog'
 import { organModules } from '../data/organs'
@@ -11,6 +11,7 @@ export default function ViewerPanel({ selectedId, onSelect }: Props) {
   const [hoveredId, setHoveredId] = useState<string | null>(null)
   const [system, setSystem] = useState<SystemId | 'all'>('all')
   const [skin, setSkin] = useState(0.18)
+  const [showSkeleton, setShowSkeleton] = useState(true)
   const [resetKey, setResetKey] = useState(0)
   const [drawer, setDrawer] = useState(false)
   const [mouse, setMouse] = useState({ x: 0, y: 0 })
@@ -21,7 +22,7 @@ export default function ViewerPanel({ selectedId, onSelect }: Props) {
   return (
     <section className="relative h-full bg-gradient-to-b from-slate-100 to-slate-300 dark:from-ink-900 dark:to-ink-950"
       onMouseMove={e => { const r = e.currentTarget.getBoundingClientRect(); setMouse({ x: e.clientX - r.left, y: e.clientY - r.top }) }}>
-      <BodyScene selectedId={selectedId} hoveredId={hoveredId} system={system} skinOpacity={skin} resetKey={resetKey}
+      <BodyScene selectedId={selectedId} hoveredId={hoveredId} system={system} skinOpacity={skin} showSkeleton={showSkeleton} resetKey={resetKey}
         onSelect={id => onSelect(id)} onHover={setHoveredId} />
 
       {hovered && (
@@ -61,11 +62,17 @@ export default function ViewerPanel({ selectedId, onSelect }: Props) {
         </aside>
       )}
 
-      <label className="absolute bottom-3 left-3 right-3 flex items-center gap-3 rounded-md bg-white/90 px-3 py-2 text-xs text-slate-700 shadow dark:bg-ink-800/95 dark:text-slate-200">
-        Skin opacity
-        <input type="range" min={0} max={1} step={0.01} value={skin} onChange={e => setSkin(Number(e.target.value))} className="flex-1 accent-teal" />
-        <span className="w-9 text-right tabular-nums">{Math.round(skin * 100)}%</span>
-      </label>
+      <div className="absolute bottom-3 left-3 right-3 flex items-center gap-3 rounded-md bg-white/90 px-3 py-2 text-xs text-slate-700 shadow dark:bg-ink-800/95 dark:text-slate-200">
+        <label className="flex flex-1 items-center gap-3">
+          Skin opacity
+          <input type="range" min={0} max={1} step={0.01} value={skin} onChange={e => setSkin(Number(e.target.value))} className="flex-1 accent-teal" />
+          <span className="w-9 text-right tabular-nums">{Math.round(skin * 100)}%</span>
+        </label>
+        <button onClick={() => setShowSkeleton(v => !v)} aria-pressed={showSkeleton}
+          className={`flex items-center gap-1.5 rounded px-2 py-1 font-medium ${showSkeleton ? 'bg-teal/20 text-teal' : 'bg-slate-200 text-slate-700 dark:bg-ink-700 dark:text-slate-200'}`}>
+          <Bone size={14} /> Skeletal landmarks
+        </button>
+      </div>
     </section>
   )
 }

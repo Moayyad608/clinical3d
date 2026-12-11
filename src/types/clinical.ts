@@ -47,7 +47,7 @@ export interface OrganMeta {
   label: string
   system: SystemId
   meshNames: string[]
-  parts: { position: Vec3; scale: Vec3; rotation?: Vec3; color?: string }[]
+  viewOffset?: Vec3
   color: string
   focus: Vec3
 }

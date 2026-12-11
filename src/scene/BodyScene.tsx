@@ -4,9 +4,12 @@ import { OrbitControls, useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import type { SystemId } from '../types/clinical'
 import { ORGANS, organFromMeshName, organById } from './organCatalog'
+import { buildOrganParts, buildSilhouette, buildSkeleton } from './anatomy'
+import { tissueMaterial } from './tissue'
 
 const HOME_T: [number, number, number] = [0, 0.6, 0]
 const HOME_P: [number, number, number] = [0, 0.8, 4.6]
+const FRONT_OFFSET: [number, number, number] = [0, 0.05, 1.1]
 export const GLB_URL = `${import.meta.env.BASE_URL}models/body.glb`
 
 export interface SceneProps {
@@ -14,6 +17,7 @@ export interface SceneProps {
   hoveredId: string | null
   system: SystemId | 'all'
   skinOpacity: number
+  showSkeleton: boolean
   resetKey: number
   onSelect: (id: string) => void
   onHover: (id: string | null) => void
@@ -26,7 +30,7 @@ function organStyle(id: string, p: SceneProps) {
   return { opacity: inSystem ? 1 : 0.12, emissiveIntensity: active ? (p.selectedId === id ? 0.9 : 0.55) : 0, dim: !inSystem }
 }
 
-function CameraRig({ focus, resetKey }: { focus: THREE.Vector3Tuple | null; resetKey: number }) {
+function CameraRig({ focus, offset, resetKey }: { focus: THREE.Vector3Tuple | null; offset: THREE.Vector3Tuple; resetKey: number }) {
   const controls = useThree(s => s.controls) as unknown as THREE.EventDispatcher & { target: THREE.Vector3; update: () => void } | null
   const camera = useThree(s => s.camera)
   const goalT = useRef(new THREE.Vector3(...HOME_T))
@@ -34,10 +38,10 @@ function CameraRig({ focus, resetKey }: { focus: THREE.Vector3Tuple | null; rese
   const running = useRef(false)
 
   useEffect(() => {
-    if (focus) { goalT.current.set(...focus); goalP.current.set(focus[0], focus[1] + 0.05, focus[2] + 1.1) }
+    if (focus) { goalT.current.set(...focus); goalP.current.set(focus[0] + offset[0], focus[1] + offset[1], focus[2] + offset[2]) }
     else { goalT.current.set(...HOME_T); goalP.current.set(...HOME_P) }
     running.current = true
-  }, [focus, resetKey])
+  }, [focus, offset, resetKey])
 
   useEffect(() => {
     if (!controls) return
@@ -57,34 +61,57 @@ function CameraRig({ focus, resetKey }: { focus: THREE.Vector3Tuple | null; rese
   return null
 }
 
-function Skin({ opacity }: { opacity: number }) {
-  const mat = { color: '#9fb8c9', transparent: true, opacity, depthWrite: false, roughness: 0.6 }
-  const visible = opacity > 0.01
+/** Sculpted head, neck, torso and shoulders; opacity is driven by the viewport slider. */
+function Silhouette({ opacity }: { opacity: number }) {
+  const sil = useMemo(buildSilhouette, [])
+  const mat = useMemo(() => new THREE.MeshPhysicalMaterial({
+    color: '#b9ccdc', roughness: 0.4, clearcoat: 0.3, transparent: true, depthWrite: false, side: THREE.DoubleSide
+  }), [])
+  mat.opacity = opacity
+  const none = () => null
   return (
-    <group visible={visible}>
-      <mesh position={[0, 0.4, 0]} scale={[1, 1, 0.6]} raycast={() => null}><capsuleGeometry args={[0.42, 1.3, 8, 24]} /><meshStandardMaterial {...mat} /></mesh>
-      <mesh position={[0, 1.55, 0]} raycast={() => null}><sphereGeometry args={[0.3, 24, 24]} /><meshStandardMaterial {...mat} /></mesh>
+    <group visible={opacity > 0.01}>
+      <mesh geometry={sil.torso} material={mat} scale={[1, 1, 0.72]} raycast={none} />
+      <mesh geometry={sil.head} material={mat} raycast={none} />
+      {sil.arms.map((g, i) => <mesh key={i} geometry={g} material={mat} raycast={none} />)}
     </group>
   )
 }
 
+/** Translucent bone landmarks (skull, spine, ribcage, sternum, clavicles) for orientation; never intercepts pointer events. */
+function Skeleton({ visible }: { visible: boolean }) {
+  const bones = useMemo(buildSkeleton, [])
+  const mat = useMemo(() => new THREE.MeshPhysicalMaterial({
+    color: '#efe6d2', roughness: 0.55, clearcoat: 0.2, transparent: true, opacity: 0.3, depthWrite: false
+  }), [])
+  const none = () => null
+  return <group visible={visible}>{bones.map((g, i) => <mesh key={i} geometry={g} material={mat} raycast={none} />)}</group>
+}
+
 function FallbackBody(p: SceneProps) {
+  const parts = useMemo(() => buildOrganParts().map(d => ({ d, mat: tissueMaterial(d.color, d.tissue, d) })), [])
+  const pr = useRef(p)
+  pr.current = p
+  // Smoothly ease emissive glow and system-filter opacity for every sub-part.
+  useFrame((_, dt) => {
+    const k = 1 - Math.exp(-10 * dt)
+    for (const { d, mat } of parts) {
+      const s = organStyle(d.organId, pr.current)
+      mat.emissiveIntensity += (s.emissiveIntensity - mat.emissiveIntensity) * k
+      mat.opacity += (s.opacity - mat.opacity) * k
+      mat.depthWrite = mat.opacity > 0.95
+    }
+  })
   return (
     <group>
-      <Skin opacity={p.skinOpacity} />
-      {ORGANS.map(o => {
-        const s = organStyle(o.id, p)
-        return o.parts.map((part, i) => (
-          <mesh key={`${o.id}-${i}`} position={part.position} scale={part.scale} rotation={part.rotation ?? [0, 0, 0]}
-            onPointerOver={e => { e.stopPropagation(); p.onHover(o.id) }}
-            onPointerOut={() => p.onHover(null)}
-            onClick={e => { e.stopPropagation(); p.onSelect(o.id) }}>
-            <sphereGeometry args={[1, 32, 24]} />
-            <meshStandardMaterial color={part.color ?? o.color} emissive={part.color ?? o.color} emissiveIntensity={s.emissiveIntensity}
-              transparent opacity={s.opacity} roughness={0.5} depthWrite={!s.dim} />
-          </mesh>
-        ))
-      })}
+      <Silhouette opacity={p.skinOpacity} />
+      <Skeleton visible={p.showSkeleton} />
+      {parts.map(({ d, mat }, i) => (
+        <mesh key={i} geometry={d.geometry} material={mat}
+          onPointerOver={e => { e.stopPropagation(); p.onHover(d.organId) }}
+          onPointerOut={() => p.onHover(null)}
+          onClick={e => { e.stopPropagation(); p.onSelect(d.organId) }} />
+      ))}
     </group>
   )
 }
@@ -146,15 +173,16 @@ function useGlbAvailable(url: string) {
 
 export default function BodyScene(p: SceneProps) {
   const glb = useGlbAvailable(GLB_URL)
-  const focus = organById(p.selectedId)?.focus ?? null
+  const organ = organById(p.selectedId)
   return (
     <Canvas camera={{ position: HOME_P, fov: 40 }} onPointerMissed={() => p.onHover(null)}>
-      <ambientLight intensity={0.7} />
-      <directionalLight position={[3, 4, 5]} intensity={1.1} />
-      <directionalLight position={[-3, 1, -4]} intensity={0.4} />
+      <ambientLight intensity={0.55} />
+      <directionalLight position={[3, 4, 5]} intensity={1.2} />
+      <directionalLight position={[-3, 1, -4]} intensity={0.5} />
+      <pointLight position={[0, 1, 2.5]} intensity={0.6} />
       <Suspense fallback={null}>{glb ? <GlbBody {...p} /> : <FallbackBody {...p} />}</Suspense>
-      <OrbitControls makeDefault target={HOME_T} enableDamping minDistance={0.6} maxDistance={8} />
-      <CameraRig focus={focus} resetKey={p.resetKey} />
+      <OrbitControls makeDefault target={HOME_T} enableDamping minDistance={0.5} maxDistance={8} />
+      <CameraRig focus={organ?.focus ?? null} offset={organ?.viewOffset ?? FRONT_OFFSET} resetKey={p.resetKey} />
     </Canvas>
   )
 }
