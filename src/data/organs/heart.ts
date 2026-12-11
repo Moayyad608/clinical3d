@@ -1,5 +1,6 @@
 import type { OrganClinicalModule } from '../../types/clinical'
 import { heartCases } from './cases/heartCases'
+import { heartMore } from './cases/heartMore'
 
 const uptodate = (q: string) => `https://www.uptodate.com/contents/search?search=${encodeURIComponent(q)}`
 const pubmed = (q: string) => `https://pubmed.ncbi.nlm.nih.gov/?term=${encodeURIComponent(q)}`
@@ -240,7 +241,7 @@ export const heart: OrganClinicalModule = {
     { trap: 'Reading CTPA/CT chest as normal on a non-gated study when aortic root disease is suspected', why: 'Motion artifact at the root mimics or hides a flap', fix: 'Request ECG-gated CTA of the entire aorta (chest, abdomen, pelvis).' },
     { trap: 'Starting steroids early in recurrent pericarditis', why: 'Steroids prolong the course and raise recurrence rates', fix: 'Use NSAID plus colchicine; reserve steroids for contraindications or specific etiologies.' }
   ],
-  cases: heartCases,
+  cases: [...heartCases, ...heartMore],
   references: [
     { title: '2025 ACC/AHA/ACEP/NAEMSP/SCAI Guideline for the Management of Patients With Acute Coronary Syndromes', source: 'ACC/AHA', kind: 'Guideline', url: pubmed('2025 ACC/AHA/ACEP/NAEMSP/SCAI Guideline for the Management of Patients With Acute Coronary Syndromes') },
     { title: '2021 AHA/ACC/ASE/CHEST/SAEM/SCCT/SCMR Guideline for the Evaluation and Diagnosis of Chest Pain', source: 'ACC/AHA', kind: 'Guideline', url: pubmed('2021 AHA/ACC Guideline for the Evaluation and Diagnosis of Chest Pain') },

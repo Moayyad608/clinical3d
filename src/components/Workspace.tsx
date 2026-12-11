@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { AlertTriangle, BookOpen, ExternalLink, GitCompare, Lightbulb, Stethoscope, Activity, Play } from 'lucide-react'
 import type { OrganClinicalModule } from '../types/clinical'
 import Simulator from './Simulator'
+import { PLANNED_SCOPE } from '../data/organs'
 
 const TABS = [
   { id: 'bedside', label: 'Bedside approach', icon: Stethoscope },
@@ -143,7 +144,7 @@ function References({ m }: { m: OrganClinicalModule }) {
   )
 }
 
-export default function Workspace({ module, organLabel }: { module: OrganClinicalModule | null; organLabel: string | null }) {
+export default function Workspace({ module, organLabel, organId }: { module: OrganClinicalModule | null; organLabel: string | null; organId: string | null }) {
   const [tab, setTab] = useState<TabId>('bedside')
 
   if (!module) {
@@ -153,7 +154,7 @@ export default function Workspace({ module, organLabel }: { module: OrganClinica
           <h2 className="text-lg font-semibold text-slate-900 dark:text-white">{organLabel ? `${organLabel}: no clinical module yet` : 'Select an organ'}</h2>
           <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
             {organLabel
-              ? `Add src/data/organs/${organLabel.toLowerCase()}.ts exporting an OrganClinicalModule and register it in src/data/organs/index.ts.`
+              ? `Add src/data/organs/${organId}.ts exporting an OrganClinicalModule and register it in src/data/organs/index.ts.${organId && PLANNED_SCOPE[organId] ? ' Planned scope: ' + PLANNED_SCOPE[organId] : ''}`
               : 'Click the heart in the 3D view or open the organ index to start with the Heart module.'}
           </p>
         </div>

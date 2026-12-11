@@ -1,5 +1,6 @@
 import type { OrganClinicalModule } from '../../types/clinical'
 import { lungsCases } from './cases/lungsCases'
+import { lungsMore } from './cases/lungsMore'
 
 const uptodate = (q: string) => `https://www.uptodate.com/contents/search?search=${encodeURIComponent(q)}`
 const pubmed = (q: string) => `https://pubmed.ncbi.nlm.nih.gov/?term=${encodeURIComponent(q)}`
@@ -253,7 +254,7 @@ export const lungs: OrganClinicalModule = {
     { trap: 'Missing a loculated empyema on upright radiograph', why: 'Loculations are not mobile and layering is absent', fix: 'Ultrasound or contrast CT; proceed to drainage if pH <7.2.' },
     { trap: 'Giving intravenous contrast-sensitive CTPA without considering renal failure or pregnancy alternatives', why: 'Contrast nephropathy risk and fetal radiation concern lead to missed diagnosis', fix: 'Use V/Q scan or lower-limb duplex; do not withhold anticoagulation.' }
   ],
-  cases: lungsCases,
+  cases: [...lungsCases, ...lungsMore],
   references: [
     { title: 'Diagnosis and Treatment of Adults with Community-acquired Pneumonia (ATS/IDSA Guideline, 2019)', source: 'ATS/IDSA', kind: 'Guideline', url: pubmed('Diagnosis and Treatment of Adults with Community-acquired Pneumonia ATS IDSA 2019') },
     { title: '2019 ESC Guidelines for the diagnosis and management of acute pulmonary embolism', source: 'ESC/ERS', kind: 'Guideline', url: pubmed('2019 ESC Guidelines for the diagnosis and management of acute pulmonary embolism') },

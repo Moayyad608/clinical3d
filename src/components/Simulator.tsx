@@ -1,15 +1,30 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { CheckCircle2, RotateCcw, XCircle } from 'lucide-react'
 import type { SimCase } from '../types/clinical'
 
 const card = 'rounded-lg border border-slate-200 bg-white p-4 dark:border-ink-700 dark:bg-ink-900'
 const body = 'text-sm leading-relaxed text-slate-700 dark:text-slate-300'
 
+/** Seeded PRNG (mulberry32) so a given seed always yields the same order. */
+function rng(seed: number) {
+  let a = seed >>> 0
+  return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
+}
+/** Fisher-Yates shuffle of option indices; picks are tracked by original index, not display position. */
+function shuffled(n: number, seed: number) {
+  const idx = Array.from({ length: n }, (_, i) => i)
+  const rand = rng(seed)
+  for (let i = n - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]] }
+  return idx
+}
+
 export default function Simulator({ cases }: { cases: SimCase[] }) {
   const [caseIdx, setCaseIdx] = useState(0)
   const [step, setStep] = useState(0)
   const [picks, setPicks] = useState<(number | null)[]>([null, null, null, null])
+  const [seed, setSeed] = useState(() => Math.floor(Math.random() * 2 ** 32))
   const c = cases[caseIdx]
+  const orders = useMemo(() => (c ? c.checkpoints.map((k, i) => shuffled(k.options.length, seed + i * 7919)) : []), [c, seed])
 
   if (!c) return <p className={body}>No simulation cases are available for this organ.</p>
 
@@ -17,7 +32,7 @@ export default function Simulator({ cases }: { cases: SimCase[] }) {
   const picked = picks[step] ?? null
   const done = step >= c.checkpoints.length
   const score = picks.filter((p, i) => p !== null && c.checkpoints[i].options[p].correct).length
-  const restart = (i = caseIdx) => { setCaseIdx(i); setStep(0); setPicks([null, null, null, null]) }
+  const restart = (i = caseIdx) => { setSeed(Math.floor(Math.random() * 2 ** 32)); setCaseIdx(i); setStep(0); setPicks([null, null, null, null]) }
   const choose = (i: number) => { if (picked === null) setPicks(p => p.map((v, k) => (k === step ? i : v))) }
 
   return (
@@ -58,18 +73,19 @@ export default function Simulator({ cases }: { cases: SimCase[] }) {
           <p className={`mt-2 ${body}`}>{cp.reveal}</p>
           <h4 className="mt-3 text-sm font-semibold text-slate-900 dark:text-white">{cp.prompt}</h4>
           <div className="mt-2 space-y-2" role="group">
-            {cp.options.map((o, i) => {
+            {(orders[Math.min(step, c.checkpoints.length - 1)] ?? []).map((oi, di) => {
+              const o = cp.options[oi]
               const show = picked !== null
               const tone = !show ? 'border-slate-200 hover:border-teal dark:border-ink-700'
                 : o.correct ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30'
-                : i === picked ? 'border-pulse bg-red-50 dark:bg-red-950/30' : 'border-slate-200 dark:border-ink-700'
+                : oi === picked ? 'border-pulse bg-red-50 dark:bg-red-950/30' : 'border-slate-200 dark:border-ink-700'
               return (
-                <button key={i} onClick={() => choose(i)} disabled={show} aria-pressed={i === picked}
+                <button key={oi} onClick={() => choose(oi)} disabled={show} aria-pressed={oi === picked}
                   className={`block w-full rounded-md border p-3 text-left ${tone}`}>
                   <span className="flex items-start gap-2 text-sm text-slate-900 dark:text-slate-100">
-                    <span className="font-semibold">{String.fromCharCode(65 + i)}.</span><span>{o.text}</span>
+                    <span className="font-semibold">{String.fromCharCode(65 + di)}.</span><span>{o.text}</span>
                     {show && (o.correct ? <CheckCircle2 size={16} className="ml-auto shrink-0 text-emerald-500" aria-label="Correct" />
-                      : i === picked ? <XCircle size={16} className="ml-auto shrink-0 text-pulse" aria-label="Your answer, incorrect" /> : null)}
+                      : oi === picked ? <XCircle size={16} className="ml-auto shrink-0 text-pulse" aria-label="Your answer, incorrect" /> : null)}
                   </span>
                   {show && <span className={`mt-2 block ${body}`}>{o.feedback}</span>}
                 </button>

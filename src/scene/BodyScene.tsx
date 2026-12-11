@@ -80,7 +80,7 @@ function FallbackBody(p: SceneProps) {
             onPointerOut={() => p.onHover(null)}
             onClick={e => { e.stopPropagation(); p.onSelect(o.id) }}>
             <sphereGeometry args={[1, 32, 24]} />
-            <meshStandardMaterial color={o.color} emissive={o.color} emissiveIntensity={s.emissiveIntensity}
+            <meshStandardMaterial color={part.color ?? o.color} emissive={part.color ?? o.color} emissiveIntensity={s.emissiveIntensity}
               transparent opacity={s.opacity} roughness={0.5} depthWrite={!s.dim} />
           </mesh>
         ))
