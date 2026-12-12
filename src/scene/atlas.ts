@@ -15,7 +15,11 @@ const getLoader = () => {
   return loader
 }
 type Bytes = (key: string, loaded: number, total: number) => void
-const load = async (url: string, key: string, onBytes: Bytes) => (await getLoader().loadAsync(url, e => onBytes(key, e.loaded, e.total))).scene
+const load = async (url: string, key: string, onBytes: Bytes) => {
+  const g = (await getLoader().loadAsync(url, e => onBytes(key, e.loaded, e.total))).scene
+  g.userData.slug = key
+  return g
+}
 
 /** Vite and GitHub Pages answer unknown paths with index.html, so a local file only counts if it is not HTML. */
 async function localExists(url: string) {

@@ -210,8 +210,10 @@ export function targetBoxes(): Record<string, THREE.Box3> {
   const out: Record<string, THREE.Box3> = {}
   const grow = (key: string, b: THREE.Box3) => { if (out[key]) out[key].union(b); else out[key] = b.clone() }
   for (const p of buildOrganParts()) {
+    p.geometry.computeBoundingBox()
+    if (p.name === 'Pancreas') grow('pancreas', p.geometry.boundingBox!)
     if (!CORE[p.organId]?.test(p.name)) continue
-    p.geometry.computeBoundingBox(); grow(p.organId, p.geometry.boundingBox!)
+    grow(p.organId, p.geometry.boundingBox!)
   }
   // Upper GI piece (pancreas + small and large intestine from the atlas) spans the abdomen.
   out.stomach = new THREE.Box3(new THREE.Vector3(-0.3, -0.4, -0.15), new THREE.Vector3(0.3, 0.5, 0.2))

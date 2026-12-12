@@ -3,22 +3,127 @@
   "purlBase": "https://purl.humanatlas.io/ref-organ",
   "release": "NIH Human Reference Atlas 11th Release (v2.5), Visible Human Male reference organs",
   "pieces": [
-    { "name": "skin", "role": "skin", "sources": [ { "slug": "skin-male", "version": "v1.4" } ] },
-    { "name": "skeleton", "role": "skeleton", "sources": [] },
-    { "name": "vasculature", "role": "context", "sources": [ { "slug": "blood-vasculature-male", "version": "v1.3" } ] },
-    { "name": "heart", "role": "organ", "organId": "heart", "sources": [ { "slug": "heart-male", "version": "v1.3" } ] },
-    { "name": "lungs", "role": "organ", "organId": "lungs", "sources": [
-      { "slug": "lung-male", "version": "v1.4" },
-      { "slug": "trachea-male", "version": "v1.1" },
-      { "slug": "main-bronchus-male", "version": "v1.1" } ] },
-    { "name": "liver", "role": "organ", "organId": "liver", "sources": [ { "slug": "liver-male", "version": "v1.2" } ] },
-    { "name": "stomach", "role": "organ", "organId": "stomach", "keep": "^Stomach$|Esophagus", "sources": [
-      { "slug": "pancreas-male", "version": "v1.3" },
-      { "slug": "small-intestine-male", "version": "v1.2" },
-      { "slug": "large-intestine-male", "version": "v1.3" } ] },
-    { "name": "kidneys", "role": "organ", "organId": "kidneys", "sources": [
-      { "slug": "kidney-male-left", "version": "v1.3" },
-      { "slug": "kidney-male-right", "version": "v1.3" } ] },
-    { "name": "brain", "role": "organ", "organId": "brain", "sources": [ { "slug": "brain-male", "version": "v1.4" } ] }
+    {
+      "name": "skin",
+      "role": "skin",
+      "sources": [
+        {
+          "slug": "skin-male",
+          "version": "v1.4"
+        }
+      ]
+    },
+    {
+      "name": "skeleton",
+      "role": "skeleton",
+      "sources": [
+        {
+          "slug": "pelvis-male",
+          "version": "v1.3"
+        },
+        {
+          "slug": "intervertebral-disk-male",
+          "version": "v1.0"
+        }
+      ]
+    },
+    {
+      "name": "vasculature",
+      "role": "context",
+      "sources": [
+        {
+          "slug": "blood-vasculature-male",
+          "version": "v1.3"
+        }
+      ]
+    },
+    {
+      "name": "heart",
+      "role": "organ",
+      "organId": "heart",
+      "sources": [
+        {
+          "slug": "heart-male",
+          "version": "v1.3"
+        }
+      ]
+    },
+    {
+      "name": "lungs",
+      "role": "organ",
+      "organId": "lungs",
+      "sources": [
+        {
+          "slug": "lung-male",
+          "version": "v1.4"
+        },
+        {
+          "slug": "trachea-male",
+          "version": "v1.1"
+        },
+        {
+          "slug": "main-bronchus-male",
+          "version": "v1.1"
+        }
+      ]
+    },
+    {
+      "name": "liver",
+      "role": "organ",
+      "organId": "liver",
+      "sources": [
+        {
+          "slug": "liver-male",
+          "version": "v1.2"
+        }
+      ]
+    },
+    {
+      "name": "stomach",
+      "role": "organ",
+      "organId": "stomach",
+      "keep": "^Stomach$",
+      "sources": [
+        {
+          "slug": "pancreas-male",
+          "version": "v1.3"
+        },
+        {
+          "slug": "small-intestine-male",
+          "version": "v1.2"
+        },
+        {
+          "slug": "large-intestine-male",
+          "version": "v1.3"
+        }
+      ],
+      "anchor": "pancreas-male"
+    },
+    {
+      "name": "kidneys",
+      "role": "organ",
+      "organId": "kidneys",
+      "sources": [
+        {
+          "slug": "kidney-male-left",
+          "version": "v1.3"
+        },
+        {
+          "slug": "kidney-male-right",
+          "version": "v1.3"
+        }
+      ]
+    },
+    {
+      "name": "brain",
+      "role": "organ",
+      "organId": "brain",
+      "sources": [
+        {
+          "slug": "brain-male",
+          "version": "v1.4"
+        }
+      ]
+    }
   ]
 }

@@ -4,9 +4,9 @@ import { ContactShadows, Environment, OrbitControls } from '@react-three/drei'
 import * as THREE from 'three'
 import type { SystemId } from '../types/clinical'
 import { organById } from './organCatalog'
-import { buildOrganParts, buildSilhouette, buildSkeleton, type PartDef } from './anatomy'
+import { buildOrganParts, buildSilhouette, buildSkeleton, targetBoxes, type PartDef } from './anatomy'
 import { tissueMaterial } from './tissue'
-import { PIECES, computeTransforms, placeContext, type AtlasUiStatus, type PieceSpec, type Placement } from './glbConfig'
+import { PIECES, computeTransforms, maxDim, placeContext, type AtlasUiStatus, type PieceSpec, type Placement } from './glbConfig'
 import { useAtlas } from './atlas'
 
 const HOME_T: [number, number, number] = [0, 0.6, 0]
@@ -137,7 +137,7 @@ function toPhysical(m: THREE.Material): THREE.MeshPhysicalMaterial {
 
 function GlbPiece({ f, models, p, place, euler, onBox }: { f: PieceSpec; models: THREE.Group[]; p: SceneProps; place: Placement | null; euler: THREE.Euler; onBox: (name: string, b: THREE.Box3) => void }) {
   const pr = useRef(p); pr.current = p
-  const { root, mats, box } = useMemo(() => {
+  const { root, mats, box, anchorBox } = useMemo(() => {
     const root = new THREE.Group()
     const mats: THREE.MeshPhysicalMaterial[] = []
     const tint = new THREE.Color(organById(f.organId ?? null)?.color ?? '#ffffff')
@@ -166,10 +166,11 @@ function GlbPiece({ f, models, p, place, euler, onBox }: { f: PieceSpec; models:
       if (f.role === 'organ') mesh.userData.organId = f.organId; else mesh.raycast = () => null
     })
     root.updateMatrixWorld(true)
-    return { root, mats, box: new THREE.Box3().setFromObject(root) }
+    const anchorObj = f.anchor ? root.children.find(c => c.userData.slug === f.anchor) : undefined
+    return { root, mats, box: new THREE.Box3().setFromObject(root), anchorBox: anchorObj ? new THREE.Box3().setFromObject(anchorObj) : null }
   }, [models, f])
 
-  useLayoutEffect(() => { onBox(f.name, box) }, [box, f.name, onBox])
+  useLayoutEffect(() => { onBox(f.name, box); if (anchorBox) onBox(`${f.name}:anchor`, anchorBox) }, [box, anchorBox, f.name, onBox])
 
   useFrame((_, dt) => {
     const k = 1 - Math.exp(-10 * dt), q = pr.current
@@ -205,6 +206,7 @@ function Body({ onFocus, ...p }: SceneProps & { onFocus: (m: Record<string, THRE
   // Real pieces are swapped in together once every piece has settled, so the assembly aligns once and never jumps.
   const main = useMemo(() => PIECES.filter(s => s.role !== 'context' && atlas.ready && atlas.models[s.name]?.length).map(s => s.name), [atlas.ready, atlas.models])
   const ctxReal = !!atlas.models.vasculature?.length
+  const skinReal = main.includes('skin')
 
   // Atlas files may be Z-up; detect it from the skin and stand the body upright. "Flip 180" fixes front/back.
   const euler = useMemo(() => {
@@ -220,6 +222,14 @@ function Body({ onFocus, ...p }: SceneProps & { onFocus: (m: Record<string, THRE
   }, [raw, euler])
   const placements = useMemo(() => (main.length && main.every(n => rot[n]) ? computeTransforms(main, rot, p.normalize) : null), [main, rot, p.normalize])
   const ctxPlace = useMemo(() => (ctxReal && rot.vasculature && (placements || !main.length) ? placeContext(placements ? main : [], rot, rot.vasculature) : null), [ctxReal, rot, placements, main])
+
+  // The atlas has no stomach, so the procedural one is scaled and positioned relative to the real pancreas.
+  const anchorXf = useMemo(() => {
+    const spec = PIECES.find(x => x.anchor), pl = spec && placements?.[spec.name], b = spec && rot[`${spec.name}:anchor`]
+    if (!spec || !pl || !b) return null
+    const pt = targetBoxes().pancreas
+    return { pos: b.getCenter(new THREE.Vector3()).multiplyScalar(pl.s).add(pl.o), k: (pl.s * maxDim(b)) / maxDim(pt), local: pt.getCenter(new THREE.Vector3()) }
+  }, [placements, rot])
 
   // Real organs sit wherever the atlas puts them, so the camera focuses on their placed centers.
   useEffect(() => {
@@ -248,8 +258,12 @@ function Body({ onFocus, ...p }: SceneProps & { onFocus: (m: Record<string, THRE
         return (
           <Fragment key={f.name}>
             {has && <GlbPiece f={f} models={atlas.models[f.name]} p={p} place={ctx ? ctxPlace : placements?.[f.name] ?? null} euler={euler} onBox={report} />}
-            {!ctx && (!has || !placed) && <Fallback f={f} p={p} />}
-            {!ctx && has && placed && f.keep && <Fallback f={f} p={p} only={f.keep} />}
+            {!ctx && (!has || !placed) && !(f.role === 'skeleton' && skinReal) && <Fallback f={f} p={p} />}
+            {!ctx && has && placed && f.keep && anchorXf && (
+              <group position={anchorXf.pos} rotation={[0, p.flip ? Math.PI : 0, 0]} scale={anchorXf.k}>
+                <group position={[-anchorXf.local.x, -anchorXf.local.y, -anchorXf.local.z]}><Fallback f={f} p={p} only={f.keep} /></group>
+              </group>
+            )}
           </Fragment>
         )
       })}
