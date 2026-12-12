@@ -201,3 +201,25 @@ export function buildSkeleton() {
   bones.forEach(b => b.computeVertexNormals())
   return bones
 }
+
+/** Core extent of each procedural organ (no vessels/ducts), used to place and scale real .glb files. */
+const CORE: Record<string, RegExp> = { heart: /Ventricles|atrium/, lungs: /lobe/, liver: /hepatic lobe/, stomach: /^$/, kidneys: /kidney$/, brain: /./ }
+let boxCache: Record<string, THREE.Box3> | null = null
+export function targetBoxes(): Record<string, THREE.Box3> {
+  if (boxCache) return boxCache
+  const out: Record<string, THREE.Box3> = {}
+  const grow = (key: string, b: THREE.Box3) => { if (out[key]) out[key].union(b); else out[key] = b.clone() }
+  for (const p of buildOrganParts()) {
+    if (!CORE[p.organId]?.test(p.name)) continue
+    p.geometry.computeBoundingBox(); grow(p.organId, p.geometry.boundingBox!)
+  }
+  // Upper GI piece (pancreas + small and large intestine from the atlas) spans the abdomen.
+  out.stomach = new THREE.Box3(new THREE.Vector3(-0.3, -0.4, -0.15), new THREE.Vector3(0.3, 0.5, 0.2))
+  const sil = buildSilhouette()
+  sil.torso.computeBoundingBox()
+  const tb = sil.torso.boundingBox!.clone(); tb.min.z *= 0.72; tb.max.z *= 0.72
+  grow('skin', tb)
+  for (const g of [sil.head, ...sil.arms]) { g.computeBoundingBox(); grow('skin', g.boundingBox!) }
+  for (const g of buildSkeleton()) { g.computeBoundingBox(); grow('skeleton', g.boundingBox!) }
+  return (boxCache = out)
+}
